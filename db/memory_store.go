@@ -5,6 +5,7 @@ import (
 	"io/ioutil"
 	"log"
 	"os"
+	"sort"
 	"sync"
 	"time"
 )
@@ -87,7 +88,7 @@ func (s *MemoryStore) UpdateClickCount(shortURL string) {
 	}
 }
 
-// GetAllURLs returns all URLs in the store
+// GetAllURLs returns all URLs in the store, newest first
 func (s *MemoryStore) GetAllURLs() []URL {
 	s.urlMutex.RLock()
 	defer s.urlMutex.RUnlock()
@@ -96,6 +97,11 @@ func (s *MemoryStore) GetAllURLs() []URL {
 	for _, url := range s.urls {
 		urlList = append(urlList, url)
 	}
+
+	// Map iteration order is random, so sort to keep the list stable
+	sort.Slice(urlList, func(i, j int) bool {
+		return urlList[i].ID > urlList[j].ID
+	})
 
 	return urlList
 }
@@ -123,6 +129,10 @@ func (s *MemoryStore) loadFromFile() {
 		return
 	}
 
+	if storedData.URLs == nil {
+		storedData.URLs = make(map[string]URL)
+	}
+
 	s.urlMutex.Lock()
 	defer s.urlMutex.Unlock()
 
@@ -143,6 +153,9 @@ func (s *MemoryStore) saveToFile() {
 		}
 	}
 
+	// Serialize while holding the lock: the map must not be written to
+	// while json.MarshalIndent iterates over it, or the program crashes
+	// with "concurrent map iteration and map write".
 	s.urlMutex.RLock()
 	storedData := struct {
 		LastID uint           `json:"last_id"`
@@ -151,9 +164,10 @@ func (s *MemoryStore) saveToFile() {
 		LastID: s.lastID,
 		URLs:   s.urls,
 	}
+	data, err := json.MarshalIndent(storedData, "", "  ")
+	count := len(s.urls)
 	s.urlMutex.RUnlock()
 
-	data, err := json.MarshalIndent(storedData, "", "  ")
 	if err != nil {
 		log.Printf("Error serializing URL data: %v", err)
 		return
@@ -164,5 +178,5 @@ func (s *MemoryStore) saveToFile() {
 		return
 	}
 
-	log.Printf("Saved %d URLs to storage", len(s.urls))
+	log.Printf("Saved %d URLs to storage", count)
 }
