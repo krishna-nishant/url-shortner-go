@@ -3,6 +3,8 @@ package handlers
 import (
 	"math/rand"
 	"net/http"
+	neturl "net/url"
+	"strings"
 
 	"urlshortener/db"
 
@@ -32,12 +34,28 @@ func (h *URLHandler) CreateShortURL(c *gin.Context) {
 		return
 	}
 
-	// Generate a short URL
+	// Only accept absolute http(s) URLs. Anything else (for example
+	// javascript: URLs) would end up as a clickable link in the public
+	// "Recent URLs" list.
+	original := strings.TrimSpace(urlRequest.Original)
+	parsed, err := neturl.Parse(original)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || len(original) > 2048 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Please enter a valid http or https URL"})
+		return
+	}
+
+	// Generate a short code that is not already in use
 	shortCode := generateShortURL()
+	for {
+		if _, exists := h.Store.GetByShortURL(shortCode); !exists {
+			break
+		}
+		shortCode = generateShortURL()
+	}
 
 	// Create URL object
 	newURL := db.URL{
-		Original: urlRequest.Original,
+		Original: original,
 		Short:    shortCode,
 	}
 
@@ -60,8 +78,10 @@ func (h *URLHandler) RedirectToOriginal(c *gin.Context) {
 	// Update click count
 	h.Store.UpdateClickCount(shortURL)
 
-	// Redirect to original URL
-	c.Redirect(http.StatusMovedPermanently, url.Original)
+	// Redirect to original URL. Use a temporary redirect: browsers cache
+	// 301 responses and would skip this handler (and the click count) on
+	// later visits.
+	c.Redirect(http.StatusFound, url.Original)
 }
 
 // GetAllURLs returns all shortened URLs
