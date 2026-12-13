@@ -2,6 +2,8 @@
 
 A complete URL shortener application built with Go, featuring a modern UI.
 
+**Live demo:** https://goshort-41lk.onrender.com (hosted on a free Render instance: the first request after a period of inactivity can take up to a minute, and stored links reset when the instance restarts)
+
 ## Features
 
 - Create shortened URLs from long URLs
@@ -9,7 +11,7 @@ A complete URL shortener application built with Go, featuring a modern UI.
 - Modern, responsive UI with smooth animations
 - Copy shortened URLs to clipboard with one click
 - View list of all shortened URLs with statistics
-- Persistent storage using JSON files
+- Persistent storage using a JSON file (saved every minute)
 
 
 ## Technology Stack
@@ -32,11 +34,11 @@ A complete URL shortener application built with Go, featuring a modern UI.
 
 ## How to Launch
 
-1. Ensure you have Go installed (version 1.16+ recommended)
+1. Ensure you have Go installed (version 1.24+, as set in `go.mod`)
 2. Clone the repository:
    ```
-   git clone https://github.com/krishna-nishant/url-shortener-go.git
-   cd url-shortener-go
+   git clone https://github.com/krishna-nishant/url-shortner-go.git
+   cd url-shortner-go
    ```
 3. Install dependencies:
    ```
@@ -46,7 +48,7 @@ A complete URL shortener application built with Go, featuring a modern UI.
    ```
    go run main.go
    ```
-5. Visit http://localhost:9000 in your browser
+5. Visit http://localhost:9000 in your browser (set the `PORT` environment variable to use a different port)
 
 ## API Endpoints
 
@@ -57,7 +59,7 @@ A complete URL shortener application built with Go, featuring a modern UI.
 
 ## Planned Enhancements
 
-- [ ] URL validation
+- [x] URL validation
 - [ ] QR code generation for shortened URLs
 - [ ] Rate limiting to prevent abuse
 - [ ] Custom short URLs (allow users to choose their own short code)

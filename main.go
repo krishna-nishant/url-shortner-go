@@ -43,5 +43,7 @@ func main() {
 
 	// Start the server
 	log.Println("Starting server on port", port)
-	router.Run(":" + port)
+	if err := router.Run(":" + port); err != nil {
+		log.Fatal(err)
+	}
 }
